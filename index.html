@@ -47,7 +47,7 @@ ul{margin:.5em 0;padding-left:1.25em}code,.num{font-family:"Courier Prime",monos
 <div class="rr-copy" lang="en">
 <h2>A $2.93 win after the price edge disappeared</h2>
 <p class="rr-intro">A real, anonymized trade in a five-minute BTC market on Polymarket. Open each step to follow one Yes buy from the first quote to the wallet payout. Here, ¢ means US cents per share. Estimated edge is the model’s value minus the price, before fees.</p>
-<details class="rr-step" id="rr-en-step-1" open><summary><span>1. Decision · The quote leaves room</span> <span class="rr-value">+9.5¢</span></summary><div class="rr-detail"><p>The model gave Yes a 69.5% chance. A winning share pays $1, so its estimated value was 69.5¢. The best visible offer to sell was 60.0¢.</p><p class="rr-math">69.5¢ − 60.0¢ = +9.5¢ per share</p></div></details>
+<details class="rr-step" id="rr-en-step-1"><summary><span>1. Decision · The quote leaves room</span> <span class="rr-value">+9.5¢</span></summary><div class="rr-detail"><p>The model gave Yes a 69.5% chance. A winning share pays $1, so its estimated value was 69.5¢. The best visible offer to sell was 60.0¢.</p><p class="rr-math">69.5¢ − 60.0¢ = +9.5¢ per share</p></div></details>
 <details class="rr-step" id="rr-en-step-2"><summary><span>2. Recheck · The offer rises</span> <span class="rr-value">+3.6¢</span></summary><div class="rr-detail"><p>Just before sending the order, the model moved to 69.6% and the offer rose to 66.0¢. That left 3.6¢ of estimated edge before fees.</p><p class="rr-math">69.6¢ − 66.0¢ = +3.6¢ per share</p></div></details>
 <details class="rr-step" id="rr-en-step-3"><summary><span>3. First order · No shares bought</span> <span class="rr-value">0 filled</span></summary><div class="rr-detail"><p>The bot sent a fill-and-kill (FAK) buy with a 69.0¢ limit. A FAK buys however many shares it can immediately at the limit or less, then cancels the rest. The exchange reported no matching orders. The earlier 66.0¢ quote was a snapshot. The records do not show who removed it or why.</p><p class="rr-math">Buy limit 69.0¢ · No match at 69.0¢ or less</p></div></details>
 <details class="rr-step" id="rr-en-step-4"><summary><span>4. Retry · The edge turns negative</span> <span class="rr-value">−0.4¢ → −2.4¢</span></summary><div class="rr-detail"><p>The new offer was 70.0¢. The bot retried with a 72.0¢ limit and logged a fill at 72.0¢. There was no new probability reading on the retry. Using the last estimate of 69.6% gives two different answers, depending on the price you compare.</p><p class="rr-math">At the offer: 69.6¢ − 70.0¢ = −0.4¢. At the logged fill: 69.6¢ − 72.0¢ = −2.4¢.</p></div></details>
@@ -56,7 +56,7 @@ ul{margin:.5em 0;padding-left:1.25em}code,.num{font-family:"Courier Prime",monos
 <div class="rr-copy" lang="zh-CN">
 <h2>价格优势消失后，这笔交易为什么还赚了 $2.93？</h2>
 <p class="rr-intro">这是一笔经过脱敏的 Polymarket BTC 五分钟市场实盘交易。依次展开五步，就能从第一次报价算到钱包到账。下文的 ¢ 是美分，价格优势按每份模型估值减去价格计算，未扣手续费。</p>
-<details class="rr-step" id="rr-zh-step-1" open><summary><span>1. 决策 · 第一次看到的卖价</span> <span class="rr-value">+9.5¢</span></summary><div class="rr-detail"><p>模型估计 Yes 胜率为 69.5%。每份 Yes 在胜出时兑付 $1，对应的估值就是每份 69.5 美分。当时看到的最低卖价是 60.0 美分。</p><p class="rr-math">每份 69.5¢ − 60.0¢ = +9.5¢</p></div></details>
+<details class="rr-step" id="rr-zh-step-1"><summary><span>1. 决策 · 第一次看到的卖价</span> <span class="rr-value">+9.5¢</span></summary><div class="rr-detail"><p>模型估计 Yes 胜率为 69.5%。每份 Yes 在胜出时兑付 $1，对应的估值就是每份 69.5 美分。当时看到的最低卖价是 60.0 美分。</p><p class="rr-math">每份 69.5¢ − 60.0¢ = +9.5¢</p></div></details>
 <details class="rr-step" id="rr-zh-step-2"><summary><span>2. 下单前复核 · 卖价抬高</span> <span class="rr-value">+3.6¢</span></summary><div class="rr-detail"><p>发单前，胜率估计微升到 69.6%，最低卖价已经涨到 66.0 美分。按这个报价算，每份只剩 3.6 美分的费前优势。</p><p class="rr-math">每份 69.6¢ − 66.0¢ = +3.6¢</p></div></details>
 <details class="rr-step" id="rr-zh-step-3"><summary><span>3. 首次委托 · 一份也没买到</span> <span class="rr-value">成交 0 份</span></summary><div class="rr-detail"><p>机器人发出限价 69.0 美分的 FAK 买单。这种委托会立刻买下限价以内能成交的份额，再撤掉剩余数量。交易所回报，当时没有符合限价的卖单可以匹配。之前看到的 66.0 美分只是盘口快照，记录无法区分卖单是撤掉了还是被其他人买走。</p><p class="rr-math">买入上限 69.0¢ · 处理委托时，该价及以下没有匹配</p></div></details>
 <details class="rr-step" id="rr-zh-step-4"><summary><span>4. 重试 · 价格优势转负</span> <span class="rr-value">−0.4¢ → −2.4¢</span></summary><div class="rr-detail"><p>新的最低卖价是 70.0 美分。机器人以 72.0 美分为限价重试，成交日志也记为 72.0 美分。重试时没有新的胜率记录。沿用最后一次的 69.6%，分别按新卖价和日志成交价算，会得到两个数。</p><p class="rr-math">按新卖价，每份 69.6¢ − 70.0¢ = −0.4¢。按日志成交价，每份 69.6¢ − 72.0¢ = −2.4¢。</p></div></details>
@@ -309,6 +309,27 @@ showExample();
   }
   document.addEventListener('visibilitychange', opened);
   opened();
+  // Store the last counted day locally. No browser identifier leaves the page.
+  const expandedDays = new Map();
+  for (const detail of document.querySelectorAll('#btc-retry-replay details.rr-step')) {
+    const step = /^rr-(?:en|zh)-step-([1-5])$/.exec(detail.id)?.[1];
+    if (!step) continue;
+    detail.querySelector('summary').addEventListener('click', event => {
+      if (!event.isTrusted || detail.open || document.visibilityState !== 'visible') return;
+      setTimeout(() => {
+        if (!detail.open || event.defaultPrevented) return;
+        const day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+        if (expandedDays.get(step) === day) return;
+        const key = 'ledger-check-replay-step-' + step;
+        try {
+          if (localStorage.getItem(key) === day) return;
+          localStorage.setItem(key, day);
+        } catch { /* With storage blocked, deduplicate on this page. */ }
+        expandedDays.set(step, day);
+        count('step-' + step);
+      }, 0);
+    });
+  }
   if (offer) {
     offer.addEventListener('click', () => count('product-click'));
     offer.addEventListener('auxclick', e => { if (e.button === 1) count('product-click'); });
