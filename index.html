@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://ledger-check-offline.aware-hinny-8543.chatgpt.site; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Ledger Check · Bot reconciliation</title>
+<style>
+:root{color-scheme:light;--ink:#192f2b;--muted:#53665d;--line:#b9c5b9;--paper:#f7f5eb;--accent:#a23720}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Source Sans 3","Helvetica Neue",sans-serif}
+main{max-width:1090px;margin:0 auto;padding:24px clamp(16px,5vw,62px) 70px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--ink);padding:0 0 14px}
+header b{font:700 1.1rem "Courier Prime",monospace}header span,.eyebrow{color:var(--muted);font-size:.83rem}
+h1,h2{font-family:"Baskervville",Georgia,serif;font-weight:500;line-height:1.05;margin:0}
+h1{font-size:clamp(2.7rem,6vw,5rem);max-width:780px;margin:34px 0 12px;letter-spacing:-.05em}
+h2{font-size:clamp(1.6rem,3.1vw,2.25rem);letter-spacing:-.03em}p{margin:.55em 0}.intro{max-width:720px;color:var(--muted)}
+button{font:inherit;font-weight:600;background:var(--ink);color:white;border:1px solid var(--ink);border-radius:3px;padding:7px 15px;cursor:pointer}
+button:disabled{opacity:.52;cursor:default}button.secondary{color:var(--ink);background:transparent}summary{cursor:pointer;font-weight:650}
+:focus-visible{outline:3px solid #a95315;outline-offset:3px}.controls{margin:24px 0}details.import{border:1px solid var(--line);padding:12px 16px;border-radius:3px}
+.imports,.metrics{display:grid;gap:18px}.imports{grid-template-columns:1fr 1fr;margin:12px 0}.imports label{font-weight:600}
+input[type=file]{width:100%;display:block;margin-top:4px;font:inherit;font-size:.88rem}.spec,.notes{font-size:.91rem;color:var(--muted)}
+.actions,.sectionhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.actions{margin-top:12px}.sectionhead{justify-content:space-between;margin:28px 0 12px}
+.metrics{grid-template-columns:repeat(3,1fr);gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:16px 0}
+.metrics div{padding:13px 4px}.metrics span{display:block;font-size:.85rem;color:var(--muted)}.metrics strong{font:500 clamp(1.3rem,3vw,2.1rem)/1.25 "Courier Prime",monospace;overflow-wrap:anywhere}
+.row{border-bottom:1px solid var(--line);padding:10px 0}.row summary{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.row summary::before{content:"+";font:700 1.1rem monospace;color:var(--muted)}.row[open] summary::before{content:"−"}.name{flex:1;overflow-wrap:anywhere}
+.flag{font-weight:500;font-size:.85rem;color:var(--muted);text-align:right}.flag.diff{color:var(--accent)}.details{padding:8px 18px 10px 25px}
+ul{margin:.5em 0;padding-left:1.25em}code,.num{font-family:"Courier Prime",monospace;font-variant-numeric:tabular-nums}
+.error{color:var(--accent)}[hidden]{display:none!important}.foot{border-top:1px solid var(--line);padding-top:12px;margin-top:28px}
+@media(max-width:600px){.imports,.metrics{grid-template-columns:1fr}.metrics{gap:0}.metrics div{padding:7px 0}.metrics span,.metrics strong{display:inline-block;margin-right:8px}.row summary{gap:6px}.details{padding-left:10px}}
+</style>
+</head>
+<body><main>
+<header><b>Ledger Check</b><span>Offline CSV reader</span></header>
+<h1>Does your bot’s P&amp;L match the cash?</h1>
+<p class="intro">Compare your bot journal with an exported Polymarket wallet history. Open a market to see the entries behind the difference. Files are processed in this tab.</p>
+<nav aria-label="Demo sections" style="display:flex;flex-wrap:wrap;gap:.35rem 1.15rem;margin:1rem 0">
+  <a href="#btc-retry-replay">BTC trade replay · 实盘回放</a>
+  <a href="#worked-example">Sample reconciliation</a>
+  <a href="#compare-files">Compare my files</a>
+</nav>
+<section id="btc-retry-replay" aria-label="BTC five-minute trade replay / BTC 五分钟交易回放">
+<style>#btc-retry-replay{margin:2.5rem 0;scroll-margin-top:1rem;border-block:2px solid var(--ink,#192f2b);padding:1.25rem 0 1.4rem}#btc-retry-replay .rr-lang{font-size:.88rem;margin:.4rem .9rem .4rem .15rem;cursor:pointer}#btc-retry-replay input{accent-color:var(--ink,#192f2b)}#btc-retry-replay .rr-kicker{margin:.1rem 0 .35rem;color:var(--muted,#53665d);font-size:.78rem;font-weight:650;letter-spacing:.09em;text-transform:uppercase}#btc-retry-replay h2{margin:.7rem 0;max-width:45rem}#btc-retry-replay .rr-intro{color:var(--muted,#53665d);max-width:78ch;margin-bottom:1rem}#btc-retry-replay .rr-step{border-top:1px solid var(--line,#b9c5b9)}#btc-retry-replay .rr-step summary{padding:.65rem .2rem;cursor:pointer}#btc-retry-replay .rr-value{display:inline-block;font:600 .87em/1.45 ui-monospace,monospace;padding:.08rem .38rem;border:1px solid var(--line,#b9c5b9);border-radius:3px;margin-left:.45rem}#btc-retry-replay .rr-detail{padding:0 .45rem .8rem 1.3rem;max-width:80ch}#btc-retry-replay .rr-math{font:500 .94rem/1.5 ui-monospace,monospace;margin-bottom:0}#btc-retry-replay .rr-note{font-size:.9rem;color:var(--muted,#53665d);border-top:1px solid var(--line,#b9c5b9);padding-top:.7rem}#rr-lang-en:checked~.rr-copy[lang=zh-CN],#rr-lang-zh:checked~.rr-copy[lang=en]{display:none}</style>
+<p class="rr-kicker">Polymarket · BTC 5m · <span lang="zh-CN">实盘回放</span></p>
+<input type="radio" name="rr-language" id="rr-lang-en" value="en" checked><label class="rr-lang" for="rr-lang-en" lang="en">English</label>
+<input type="radio" name="rr-language" id="rr-lang-zh" value="zh"><label class="rr-lang" for="rr-lang-zh" lang="zh-CN">简体中文</label>
+<div class="rr-copy" lang="en">
+<h2>A $2.93 win after the price edge disappeared</h2>
+<p class="rr-intro">A real, anonymized trade in a five-minute BTC market on Polymarket. Open each step to follow one Yes buy from the first quote to the wallet payout. Here, ¢ means US cents per share. Estimated edge is the model’s value minus the price, before fees.</p>
+<details class="rr-step" id="rr-en-step-1" open><summary><span>1. Decision · The quote leaves room</span> <span class="rr-value">+9.5¢</span></summary><div class="rr-detail"><p>The model gave Yes a 69.5% chance. A winning share pays $1, so its estimated value was 69.5¢. The best visible offer to sell was 60.0¢.</p><p class="rr-math">69.5¢ − 60.0¢ = +9.5¢ per share</p></div></details>
+<details class="rr-step" id="rr-en-step-2"><summary><span>2. Recheck · The offer rises</span> <span class="rr-value">+3.6¢</span></summary><div class="rr-detail"><p>Just before sending the order, the model moved to 69.6% and the offer rose to 66.0¢. That left 3.6¢ of estimated edge before fees.</p><p class="rr-math">69.6¢ − 66.0¢ = +3.6¢ per share</p></div></details>
+<details class="rr-step" id="rr-en-step-3"><summary><span>3. First order · No shares bought</span> <span class="rr-value">0 filled</span></summary><div class="rr-detail"><p>The bot sent a fill-and-kill (FAK) buy with a 69.0¢ limit. A FAK buys however many shares it can immediately at the limit or less, then cancels the rest. The exchange reported no matching orders. The earlier 66.0¢ quote was a snapshot. The records do not show who removed it or why.</p><p class="rr-math">Buy limit 69.0¢ · No match at 69.0¢ or less</p></div></details>
+<details class="rr-step" id="rr-en-step-4"><summary><span>4. Retry · The edge turns negative</span> <span class="rr-value">−0.4¢ → −2.4¢</span></summary><div class="rr-detail"><p>The new offer was 70.0¢. The bot retried with a 72.0¢ limit and logged a fill at 72.0¢. There was no new probability reading on the retry. Using the last estimate of 69.6% gives two different answers, depending on the price you compare.</p><p class="rr-math">At the offer: 69.6¢ − 70.0¢ = −0.4¢. At the logged fill: 69.6¢ − 72.0¢ = −2.4¢.</p></div></details>
+<details class="rr-step" id="rr-en-step-5"><summary><span>5. Settlement · Follow the cash</span> <span class="rr-value">+$2.93</span></summary><div class="rr-detail"><p>The wallet paid $7.3512 for 10.2857 shares, an average cost of about 71.47¢ per share. Against the last estimate, that is roughly −1.87¢ per share. Yes won and the wallet redeemed the shares for $10.2857.</p><p class="rr-math">$10.2857 received − $7.3512 paid = +$2.9345 ≈ +$2.93</p></div></details>
+<p class="rr-note"><strong>Source check</strong> · The journal reports 10 shares at 72.0¢. The wallet history shows one buy and one redemption for this market and side. The records were matched by market and side, without per-order ID verification. The wallet figures are rounded here. One winning outcome cannot establish whether similar retries pay off on average.</p></div>
+<div class="rr-copy" lang="zh-CN">
+<h2>价格优势消失后，这笔交易为什么还赚了 $2.93？</h2>
+<p class="rr-intro">这是一笔经过脱敏的 Polymarket BTC 五分钟市场实盘交易。依次展开五步，就能从第一次报价算到钱包到账。下文的 ¢ 是美分，价格优势按每份模型估值减去价格计算，未扣手续费。</p>
+<details class="rr-step" id="rr-zh-step-1" open><summary><span>1. 决策 · 第一次看到的卖价</span> <span class="rr-value">+9.5¢</span></summary><div class="rr-detail"><p>模型估计 Yes 胜率为 69.5%。每份 Yes 在胜出时兑付 $1，对应的估值就是每份 69.5 美分。当时看到的最低卖价是 60.0 美分。</p><p class="rr-math">每份 69.5¢ − 60.0¢ = +9.5¢</p></div></details>
+<details class="rr-step" id="rr-zh-step-2"><summary><span>2. 下单前复核 · 卖价抬高</span> <span class="rr-value">+3.6¢</span></summary><div class="rr-detail"><p>发单前，胜率估计微升到 69.6%，最低卖价已经涨到 66.0 美分。按这个报价算，每份只剩 3.6 美分的费前优势。</p><p class="rr-math">每份 69.6¢ − 66.0¢ = +3.6¢</p></div></details>
+<details class="rr-step" id="rr-zh-step-3"><summary><span>3. 首次委托 · 一份也没买到</span> <span class="rr-value">成交 0 份</span></summary><div class="rr-detail"><p>机器人发出限价 69.0 美分的 FAK 买单。这种委托会立刻买下限价以内能成交的份额，再撤掉剩余数量。交易所回报，当时没有符合限价的卖单可以匹配。之前看到的 66.0 美分只是盘口快照，记录无法区分卖单是撤掉了还是被其他人买走。</p><p class="rr-math">买入上限 69.0¢ · 处理委托时，该价及以下没有匹配</p></div></details>
+<details class="rr-step" id="rr-zh-step-4"><summary><span>4. 重试 · 价格优势转负</span> <span class="rr-value">−0.4¢ → −2.4¢</span></summary><div class="rr-detail"><p>新的最低卖价是 70.0 美分。机器人以 72.0 美分为限价重试，成交日志也记为 72.0 美分。重试时没有新的胜率记录。沿用最后一次的 69.6%，分别按新卖价和日志成交价算，会得到两个数。</p><p class="rr-math">按新卖价，每份 69.6¢ − 70.0¢ = −0.4¢。按日志成交价，每份 69.6¢ − 72.0¢ = −2.4¢。</p></div></details>
+<details class="rr-step" id="rr-zh-step-5"><summary><span>5. 结算 · 从钱包核对盈亏</span> <span class="rr-value">+$2.93</span></summary><div class="rr-detail"><p>钱包实际支付 $7.3512，得到 10.2857 份，平均每份成本约 71.47 美分。按最后一次估值计算，每份优势约为 −1.87 美分。最终 Yes 胜出，这些份额共赎回 $10.2857。</p><p class="rr-math">赎回 $10.2857 − 支出 $7.3512 = 盈利 $2.9345，约 $2.93</p></div></details>
+<p class="rr-note"><strong>核对口径</strong> · 日志记为 10 份、每份 72.0 美分。钱包在同一市场、同一方向只有一笔买入和一笔赎回。两份记录按市场和方向核对，未通过订单编号逐笔验证。页面上的钱包数值已四舍五入。这笔盈利说明 Yes 最终胜出，单笔结果不足以判断长期重试是否划算。</p></div>
+</section>
+
+<section id="worked-example" aria-labelledby="case-title" style="margin:2rem 0;scroll-margin-top:1rem">
+  <h2 id="case-title">Journal +0.10, wallet −0.30. Where’s the gap?</h2>
+  <p>Follow Example A, a fictional closed market. The wallet starts with no shares, buys 10 Yes shares and sells all 10. All amounts are in USDC. This example has no other cash movements.</p>
+  <ol>
+    <li><strong>Wallet CSV, row 2 · Buy.</strong> The wallet pays 6.20 for 10 shares. Write <code>−6.20</code> on the cash side.</li>
+    <li><strong>Wallet CSV, row 3 · Sell.</strong> The wallet receives 5.90 for those same 10 shares. Write <code>+5.90</code> on the cash side.</li>
+    <li><strong>Bot journal, row 2 · CLOSED.</strong> The bot reports <code>+0.10</code> in realized P&amp;L. Keep that number in a separate column for comparison.</li>
+  </ol>
+  <details class="import">
+    <summary>Work out the wallet result, then check your answer</summary>
+    <p><code>−6.20 + 5.90 = −0.30 USDC</code>. Selling all 10 shares brought back 0.30 less than the wallet spent.</p>
+  </details>
+  <details class="import">
+    <summary>How much higher is the journal result?</summary>
+    <p><code>+0.10 − (−0.30) = +0.40 USDC</code>. The report subtracts wallet cash flow from journal P&amp;L. The positive gap means the journal is 0.40 higher.</p>
+    <p>To investigate a real case, check the buy and sell amounts the bot used to produce its final entry. These three rows establish the size and direction of the gap. The journal’s underlying fill records would help explain its cause.</p>
+  </details>
+  <p class="notes">To verify it in the reader, open <strong>Example A</strong> in the <a href="#report">example report</a> below. CSV row numbers include the header.</p>
+</section>
+
+<section class="controls" id="compare-files">
+<details class="import"><summary>Compare my own files</summary>
+<p class="spec">Use one wallet, one currency and the same complete period on both sides. Market titles must uniquely identify markets in that period. Compare closed markets only. Cash flow excludes remaining holdings, deposits, withdrawals, rewards and costs paid elsewhere.</p>
+<div class="imports">
+<label>Wallet history CSV<input id="wallet" type="file" accept=".csv,text/csv"></label>
+<label>Bot journal CSV<input id="journal" type="file" accept=".csv,text/csv"></label>
+</div>
+<details class="spec"><summary>Supported columns</summary>
+<p>Wallet history uses the legacy <code>marketName,action,usdcAmount,tokenAmount,tokenName,timestamp,hash</code> export. Buy, Sell and Redeem cash amounts must be unsigned. Each cash amount supports up to six fractional decimal places. Other market actions require review.</p>
+<p>Bot journal uses <code>title,realized_pnl,status</code>, one final row per market. Only <code>CLOSED</code> rows are compared. Supply live rows only. Additional columns are fine. Repeated or missing entries are surfaced for review. Current API activity JSON requires conversion.</p>
+<div class="actions"><button type="button" class="secondary" id="walletExample">Download wallet example</button><button type="button" class="secondary" id="journalExample">Download journal example</button></div>
+</details>
+<div class="actions"><button id="run" disabled>Run comparison</button><button id="sample" class="secondary">Restore example</button></div>
+</details><p class="error" id="error" role="alert"></p></section>
+<section id="report" aria-live="polite">
+<div class="sectionhead"><h2 id="reportTitle">Example report</h2><span class="eyebrow">Amounts in USDC</span></div>
+<p id="caption" class="notes"></p>
+<div class="metrics">
+<div><span>Markets compared</span><strong id="compared"></strong></div>
+<div><span>Journal minus observed cash</span><strong id="gap"></strong></div>
+<div><span>Opposite signs</span><strong id="flips"></strong></div>
+</div>
+<p class="notes" id="coverage"></p>
+<div id="markets"></div>
+<p class="notes foot">Observed cash = sells + redemptions − buys within the export. A difference can reflect open inventory, timing, missing activity or the journal’s accounting method. Each result links back to CSV record numbers, with the header counted as record 1.</p>
+</section>
+<p class="intro"><a rel="noreferrer" href="https://koniquest72.gumroad.com/l/ledger-check-pro?utm_campaign=first-sale&amp;utm_medium=referral&amp;utm_source=ledger-check-demo">Get Ledger Check Pro · $49 once</a> to save a baseline and check what changed after each bot update.</p>
+<footer class="notes"><a rel="noreferrer" href="https://polymart.app">Polymarket tools directory</a> · <a rel="nofollow noreferrer" href="https://www.predictionmarket.tools/">Prediction Market Tools</a></footer>
+</main>
+<script>
+"use strict";
+const sampleWallet = "marketName,action,usdcAmount,tokenAmount,tokenName,timestamp,hash\nExample A,Buy,6.20,10,Yes,100,demo-buy-0\nExample A,Sell,5.90,10,Yes,101,demo-sell-0\nExample B,Buy,4.00,10,Yes,102,demo-buy-1\nExample B,Sell,4.80,10,Yes,103,demo-sell-1\nExample C,Buy,2.50,10,Yes,104,demo-buy-2";
+const sampleJournal = "title,realized_pnl,status\nExample A,0.10,CLOSED\nExample B,0.80,CLOSED\nExample C,-2.50,CLOSED";
+const walletFields = ["marketName","action","usdcAmount","tokenAmount","tokenName","timestamp","hash"];
+const journalFields = ["title","realized_pnl","status"];
+
+function readCSV(input, fields, label) {
+  const text = input.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [], cell = "", quoted = false, endedQuote = false;
+  function endCell() { row.push(cell.trim()); cell = ""; endedQuote = false; }
+  function endRecord() { endCell(); rows.push(row); row = []; }
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (text[i+1] === '"') { cell += '"'; i++; }
+      else { quoted = false; endedQuote = true; }
+    } else if (c === ",") endCell();
+    else if (c === "\n" || c === "\r") {
+      endRecord();
+      if (c === "\r" && text[i+1] === "\n") i++;
+    } else if (endedQuote || (c === '"' && cell !== "")) {
+      throw Error(label + ": unexpected character near record " + (rows.length+1));
+    } else if (c === '"') quoted = true;
+    else cell += c;
+  }
+  if (quoted) throw Error(label + ": unclosed quoted field.");
+  if (row.length || cell || endedQuote) endRecord();
+  const names = rows.shift() || [];
+  const missing = fields.filter(key => !names.includes(key));
+  if (missing.length) throw Error(label + ": missing columns " + missing.join(", "));
+  if (new Set(names).size !== names.length) throw Error(label + ": duplicate column names.");
+  const records = [];
+  rows.forEach((cells, index) => {
+    if (cells.length === 1 && cells[0] === "") return;
+    if (cells.length !== names.length) throw Error(label + ": wrong column count at record " + (index+2));
+    records.push({values:Object.fromEntries(names.map((key, j) => [key, cells[j]])), number:index+2});
+  });
+  if (!records.length) throw Error(label + ": the file contains no data records.");
+  return records;
+}
+function micros(text) {
+  if (!/^[+-]?\d{1,18}(?:\.\d{1,6})?$/.test(text)) throw Error("Invalid amount: " + (text || "(empty)"));
+  const [whole, fraction = ""] = text.replace(/^[+-]/,"").split(".");
+  const value = BigInt(whole)*1000000n + BigInt(fraction.padEnd(6,"0"));
+  return text.startsWith("-") ? -value : value;
+}
+function money(value) {
+  const magnitude = value < 0n ? -value : value;
+  return (value < 0n ? "−" : value > 0n ? "+" : "") + (magnitude/1000000n).toString() +
+    "." + (magnitude%1000000n).toString().padStart(6,"0");
+}
+function compare(walletText, journalText) {
+  const markets = new Map(), excluded = new Map(), seen = new Set();
+  function get(title) {
+    if (!markets.has(title)) markets.set(title, {title, legs:[], entries:[], problems:new Set(), cash:0n, buys:0, returns:0});
+    return markets.get(title);
+  }
+  for (const {values:r, number} of readCSV(walletText, walletFields, "Wallet")) {
+    if (["Deposit","Withdraw","Withdrawal","Maker Rebate","Taker Rebate","Reward","Rewards"].includes(r.action)) {
+      excluded.set(r.action,(excluded.get(r.action)||0)+1); continue;
+    }
+    if (!r.marketName) throw Error("Wallet record " + number + ": cannot assign action to a market.");
+    const m = get(r.marketName);
+    m.legs.push({action:r.action, amount:r.usdcAmount, number});
+    if (!["Buy","Sell","Redeem"].includes(r.action)) { m.problems.add("Unsupported wallet action"); continue; }
+    if (!r.hash || !r.timestamp) { m.problems.add("Missing transaction reference"); continue; }
+    const amount = micros(r.usdcAmount);
+    if (amount < 0n) { m.problems.add("Unexpected signed wallet amount"); continue; }
+    const key = JSON.stringify([r.marketName,r.action,amount.toString(),r.tokenAmount.replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,""),r.tokenName,r.timestamp,r.hash]);
+    if (seen.has(key)) { m.problems.add("Duplicate wallet record"); continue; }
+    seen.add(key);
+    if (r.action === "Buy") { m.cash -= amount; m.buys++; }
+    else { m.cash += amount; m.returns++; }
+  }
+  for (const {values:r, number} of readCSV(journalText, journalFields, "Journal")) {
+    if (!r.title) throw Error("Journal record " + number + ": missing title.");
+    const m = get(r.title);
+    m.entries.push({number, pnl:r.realized_pnl, status:r.status});
+    if (r.status !== "CLOSED") m.problems.add("Journal position is not closed");
+    if (r.liquidity_note && /paper/i.test(r.liquidity_note)) m.problems.add("Paper trade in journal");
+  }
+  let compared = 0, flips = 0, gap = 0n;
+  for (const m of markets.values()) {
+    if (!m.buys) m.problems.add("Missing wallet buy");
+    if (!m.returns) m.problems.add("No sell or redemption in export");
+    if (m.entries.length !== 1) m.problems.add(m.entries.length ? "Multiple journal entries" : "Missing journal entry");
+    if (m.problems.size) continue;
+    m.journal = micros(m.entries[0].pnl);
+    m.delta = m.journal - m.cash;
+    m.flip = m.cash*m.journal < 0n;
+    if (m.flip) flips++;
+    gap += m.delta; compared++;
+  }
+  return {markets, excluded, compared, flips, gap};
+}
+const byId = id => document.getElementById(id);
+function node(tag, value, className) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+function render(result, example) {
+  byId("reportTitle").textContent = example ? "Example report" : "Your report";
+  byId("caption").textContent = example ? "Three fictional markets illustrate a sign change, a match and a missing cash-flow leg." : "Matched by exact market title. Only comparable records contribute to the totals below.";
+  byId("compared").textContent = result.compared;
+  byId("flips").textContent = result.flips;
+  byId("gap").textContent = result.compared ? money(result.gap) : "—";
+  const actions = [...result.excluded].map(([key, count]) => key + " × " + count).join(", ");
+  byId("coverage").textContent = (result.markets.size-result.compared) + " markets held for review." + (actions ? " Excluded account activity: " + actions + "." : "");
+  const container = byId("markets");
+  container.replaceChildren();
+  for (const m of result.markets.values()) {
+    const item = node("details","","row");
+    const head = node("summary","");
+    const flag = m.problems.size ? "Review needed" : m.flip ? "Opposite signs" : m.delta === 0n ? "Matches" : "Difference";
+    head.append(node("span",m.title,"name"), node("span",flag,"flag" + (flag === "Matches" ? "" : " diff")));
+    const body = node("div","","details");
+    if (m.problems.size) body.append(node("p",[...m.problems].join(" · ")));
+    else body.append(node("p","Journal " + money(m.journal) + "   /   Cash " + money(m.cash) + "   /   Difference " + money(m.delta),"num"));
+    const list = node("ul","");
+    for (const leg of m.legs) list.append(node("li","Wallet #" + leg.number + " · " + leg.action + " · " + leg.amount + " USDC"));
+    for (const entry of m.entries) list.append(node("li","Journal #" + entry.number + " · " + entry.status + " · " + entry.pnl + " USDC"));
+    body.append(list); item.append(head,body); container.append(item);
+  }
+  byId("report").hidden = false;
+}
+let readVersion = 0;
+function showExample() {
+  readVersion++;
+  byId("wallet").value = ""; byId("journal").value = ""; byId("run").disabled = true;
+  byId("error").textContent = "";
+  render(compare(sampleWallet,sampleJournal),true);
+}
+for (const id of ["wallet","journal"]) byId(id).addEventListener("change", () => {
+  readVersion++;
+  byId("run").disabled = !(byId("wallet").files.length && byId("journal").files.length);
+  byId("report").hidden = true; byId("error").textContent = "";
+});
+byId("sample").addEventListener("click",showExample);
+function downloadExample(contents, name) {
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(new Blob([contents+"\n"],{type:"text/csv;charset=utf-8"}));
+  link.href = url; link.download = name; link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+byId("walletExample").addEventListener("click",() => downloadExample(sampleWallet,"wallet-example.csv"));
+byId("journalExample").addEventListener("click",() => downloadExample(sampleJournal,"journal-example.csv"));
+byId("run").addEventListener("click",async () => {
+  const version = ++readVersion;
+  byId("error").textContent = ""; byId("report").hidden = true;
+  try {
+    const files = [byId("wallet").files[0], byId("journal").files[0]];
+    if (files.some(f => !f || f.size > 4*1024*1024)) throw Error("Choose two CSV files of up to 4 MiB each.");
+    const [wallet,journal] = await Promise.all(files.map(f => f.text()));
+    if (version === readVersion) render(compare(wallet,journal),false);
+  } catch (error) { if (version === readVersion) byId("error").textContent = error.message; }
+});
+showExample();
+</script>
+<script>
+(() => {
+  const offer = document.querySelector('a[href*="utm_source=ledger-check-demo"]');
+  const ledger = 'https://ledger-check-offline.aware-hinny-8543.chatgpt.site';
+  const mirror = location.origin === 'https://koni20.github.io' &&
+    ['/ledger-check-demo/', '/ledger-check-demo/index.html'].includes(location.pathname);
+  const primary = location.origin === ledger && ['/', '/index.html'].includes(location.pathname);
+  if (!mirror && !primary) return;
+  const testKey = 'ledger-check-internal-test';
+  let testing = new URLSearchParams(location.search).get('test') === '1';
+  try {
+    if (testing) localStorage.setItem(testKey, '1');
+    testing = testing || localStorage.getItem(testKey) === '1';
+  } catch { /* The explicit test link works even without browser storage. */ }
+  if (testing) {
+    if (offer) {
+      offer.removeAttribute('href');
+      offer.textContent = 'Test mode · product link disabled';
+    }
+    return;
+  }
+  function count(event) {
+    fetch((mirror ? ledger : '') + '/_counts/' + event, {
+      method: 'POST', mode: mirror ? 'cors' : 'same-origin', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true
+    }).catch(() => {});
+  }
+  function opened() {
+    if (document.visibilityState !== 'visible') return;
+    document.removeEventListener('visibilitychange', opened);
+    count('open');
+  }
+  document.addEventListener('visibilitychange', opened);
+  opened();
+  if (offer) {
+    offer.addEventListener('click', () => count('product-click'));
+    offer.addEventListener('auxclick', e => { if (e.button === 1) count('product-click'); });
+  }
+})();
+
+</script>
+<script>
+(() => {
+  const lang = new URLSearchParams(location.search).get('lang') || navigator.language || 'en';
+  if (/^zh/i.test(lang)) document.getElementById('rr-lang-zh').checked = true;
+})();
+</script></body></html>
